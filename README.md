@@ -2,7 +2,7 @@
 
 App web para registrar gastos, compararlos contra un presupuesto mensual por categoría y ver la tendencia mes a mes. No tiene servidor ni cuenta: todo se guarda en el `localStorage` de tu navegador y se puede exportar a CSV.
 
-**Demo con datos de ejemplo:** _(enlace de Vercel)_ `/?demo`
+**Demo con datos de ejemplo:** https://personal-budget-tracker-amber.vercel.app/?demo
 
 ![Resumen del mes con presupuesto contra gasto real](docs/dashboard.jpg)
 
