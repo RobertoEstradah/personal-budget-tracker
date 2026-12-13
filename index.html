@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinTrack — Presupuesto Personal</title>
+  <meta name="description" content="Tracker de presupuesto personal. Registra, visualiza y controla tus gastos mensuales." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%235DCAA5'/><text y='22' x='4' font-size='18' font-family='monospace' fill='%230d0d14' font-weight='bold'>F</text></svg>" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+
+<!-- ══ HEADER ══════════════════════════════════════════════ -->
+<header id="site-header">
+  <div class="header-inner">
+    <a href="#" class="logo" onclick="navigate('dashboard'); return false;">
+      <div class="logo-mark">FT</div>
+      <span class="logo-name">Fin<span>Track</span></span>
+    </a>
+
+    <button class="menu-toggle" id="menu-toggle" aria-label="Abrir o cerrar menú de navegación" aria-expanded="false" aria-controls="main-nav">
+      <span></span><span></span><span></span>
+    </button>
+
+    <nav id="main-nav" aria-label="Menú principal">
+      <ul>
+        <li><a href="#" data-page="dashboard" class="active">Dashboard</a></li>
+        <li><a href="#" data-page="registro">Registrar</a></li>
+        <li><a href="#" data-page="tendencia">Tendencia</a></li>
+        <li><a href="#" data-page="config">Configuración</a></li>
+      </ul>
+    </nav>
+
+    <div class="header-author">
+      <div class="author-mono">RHE</div>
+      <span id="header-nombre">—</span>
+    </div>
+  </div>
+</header>
+
+<!-- ══ APP ══════════════════════════════════════════════════ -->
+<main id="app">
+
+  <div id="demo-banner" class="demo-banner" hidden>
+    <span>Estás viendo <strong>datos de ejemplo</strong>: cuatro meses de gastos ficticios.</span>
+    <button type="button" class="btn btn-sm btn-primary" id="btn-salir-demo">Empezar con mis datos</button>
+  </div>
+
+  <!-- ONBOARDING -->
+  <div id="page-onboarding" class="page">
+    <div class="onboarding-card">
+      <h1>Bienvenido a <span>FinTrack</span></h1>
+      <p class="sub">Configura tu perfil financiero. Solo se hace una vez — tus datos quedan en tu navegador.</p>
+
+      <form id="ob-form">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="ob-nombre">Tu nombre</label>
+            <input id="ob-nombre" type="text" placeholder="Ej. Roberto" required />
+          </div>
+          <div class="form-group">
+            <label for="ob-moneda">Moneda</label>
+            <select id="ob-moneda">
+              <option value="MXN">MXN — Peso mexicano</option>
+              <option value="USD">USD — Dólar</option>
+              <option value="EUR">EUR — Euro</option>
+              <option value="COP">COP — Peso colombiano</option>
+              <option value="ARS">ARS — Peso argentino</option>
+              <option value="PEN">PEN — Sol peruano</option>
+              <option value="CLP">CLP — Peso chileno</option>
+            </select>
+          </div>
+          <div class="form-group" style="grid-column: 1 / -1;">
+            <label for="ob-ingreso">Ingreso mensual</label>
+            <input id="ob-ingreso" type="number" placeholder="16000" min="1" required />
+          </div>
+        </div>
+
+        <div class="cats-header">Categorías de gasto</div>
+        <div id="cats-container"></div>
+        <button type="button" class="btn-add-cat" id="btn-add-cat">+ Agregar categoría</button>
+
+        <div class="balance-preview" style="margin-top:1.25rem;">
+          <div>
+            <span class="bp-label">Total presupuestado</span>
+            <span class="bp-val" id="bp-presup">$0 MXN</span>
+          </div>
+          <div>
+            <span class="bp-label">Sin asignar</span>
+            <span class="bp-val" id="bp-libre">$0 MXN</span>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full">Comenzar →</button>
+        <button type="button" class="btn btn-ghost btn-full btn-demo" id="btn-demo">Probar con datos de ejemplo</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="page-dashboard" class="page">
+    <div class="container">
+      <div class="page-header">
+        <h2 class="page-title">Resumen <span id="mes-label"></span></h2>
+        <select class="mes-select" id="mes-select"></select>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-label">Ingreso</div>
+          <div class="metric-val" id="m-ingreso">—</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Gastado</div>
+          <div class="metric-val" id="m-gastado">—</div>
+          <div class="metric-sub" id="m-pct">—</div>
+        </div>
+        <div class="metric-card accent">
+          <div class="metric-label">Disponible</div>
+          <div class="metric-val" id="m-disponible">—</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Sin asignar</div>
+          <div class="metric-val" id="m-sinasignar">—</div>
+        </div>
+      </div>
+
+      <div class="charts-grid">
+        <div class="chart-card">
+          <h3>Presupuesto vs Real</h3>
+          <div class="chart-wrap">
+            <canvas id="chart-barras"></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <h3>Distribución real</h3>
+          <div class="chart-wrap" style="position:relative;">
+            <canvas id="chart-dona"></canvas>
+            <div id="dona-centro" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+              font-family:'JetBrains Mono',monospace;font-size:0.85rem;color:var(--text2);
+              text-align:center;pointer-events:none;"></div>
+            <div id="dona-empty" class="empty-state" style="display:none;position:absolute;top:0;left:0;right:0;bottom:0;">
+              <div style="padding-top:4rem;">Sin gastos registrados</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-card-header">Detalle por categoría</div>
+        <table>
+          <thead>
+            <tr>
+              <th>Categoría</th>
+              <th>Presupuesto</th>
+              <th>Real</th>
+              <th>Progreso</th>
+              <th>Diferencia</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-detalle"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- REGISTRO -->
+  <div id="page-registro" class="page">
+    <div class="container">
+      <div class="page-header">
+        <h2 class="page-title">Registrar <span>gasto</span></h2>
+      </div>
+      <div class="registro-grid">
+        <div class="registro-form-card">
+          <h3>Nuevo gasto</h3>
+          <form id="form-registro">
+            <div class="form-grid" style="grid-template-columns:1fr;">
+              <div class="form-group">
+                <label for="reg-categoria">Categoría</label>
+                <select id="reg-categoria"></select>
+              </div>
+              <div class="form-group">
+                <label for="reg-concepto">Concepto</label>
+                <input id="reg-concepto" type="text" placeholder="Ej. Mercado semanal" required />
+              </div>
+              <div class="form-group">
+                <label for="reg-monto">Monto</label>
+                <input id="reg-monto" type="number" placeholder="0.00" min="0.01" step="0.01" required />
+              </div>
+              <div class="form-group">
+                <label for="reg-fecha">Fecha</label>
+                <input id="reg-fecha" type="date" required />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-full">Registrar gasto</button>
+          </form>
+        </div>
+
+        <div>
+          <div class="table-card">
+            <div class="table-card-header">Últimos registros</div>
+            <div id="ultimos-gastos"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TENDENCIA -->
+  <div id="page-tendencia" class="page">
+    <div class="container">
+      <div class="page-header">
+        <h2 class="page-title">Tendencia <span>histórica</span></h2>
+      </div>
+
+      <div id="tendencia-empty" class="empty-state" style="display:none;">
+        <div class="icon">📈</div>
+        Necesitas al menos un mes de gastos para ver la tendencia.
+      </div>
+
+      <div id="tendencia-chart-wrap">
+        <div class="tendencia-chart-card">
+          <h3>Gasto mensual vs ingreso</h3>
+          <div class="tendencia-wrap">
+            <canvas id="chart-linea"></canvas>
+          </div>
+        </div>
+
+        <div class="table-card">
+          <div class="table-card-header">Resumen por período</div>
+          <table>
+            <thead>
+              <tr>
+                <th>Período</th>
+                <th>Ingreso</th>
+                <th>Gastado</th>
+                <th>Margen</th>
+                <th class="td-right">% Usado</th>
+              </tr>
+            </thead>
+            <tbody id="tabla-tendencia"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIGURACIÓN -->
+  <div id="page-config" class="page">
+    <div class="container" style="max-width: 680px;">
+      <div class="page-header">
+        <h2 class="page-title">Configura<span>ción</span></h2>
+      </div>
+
+      <form id="cfg-form">
+        <div class="config-section">
+          <h3>Datos personales</h3>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="cfg-nombre">Nombre</label>
+              <input id="cfg-nombre" type="text" required />
+            </div>
+            <div class="form-group">
+              <label for="cfg-moneda">Moneda</label>
+              <select id="cfg-moneda">
+                <option value="MXN">MXN</option>
+                <option value="USD">USD</option>
+                <option value="EUR">EUR</option>
+                <option value="COP">COP</option>
+                <option value="ARS">ARS</option>
+                <option value="PEN">PEN</option>
+                <option value="CLP">CLP</option>
+              </select>
+            </div>
+            <div class="form-group" style="grid-column: 1 / -1;">
+              <label for="cfg-ingreso">Ingreso mensual</label>
+              <input id="cfg-ingreso" type="number" min="1" required />
+            </div>
+          </div>
+        </div>
+
+        <div class="config-section">
+          <h3>Categorías y presupuestos</h3>
+          <div id="cfg-cats"></div>
+          <button type="button" class="btn-add-cat" id="cfg-add-cat" style="margin-top:8px;">+ Agregar categoría</button>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width:100%;padding:12px;margin-bottom:1rem;">
+          Guardar cambios
+        </button>
+      </form>
+
+      <div class="config-section">
+        <h3>Tus datos</h3>
+        <p class="danger-note">Los gastos solo viven en este navegador. Expórtalos en CSV para respaldarlos o llevarlos a Excel; al importar se omiten los repetidos.</p>
+        <div class="datos-acciones">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-exportar">Exportar CSV</button>
+          <input type="file" id="input-importar" accept=".csv,text/csv" class="visually-hidden" />
+          <label class="btn btn-ghost btn-sm" for="input-importar">Importar CSV</label>
+        </div>
+        <p class="importar-formato">Columnas: <code>fecha,categoria,concepto,monto</code> · fecha en AAAA-MM-DD</p>
+        <pre id="importar-resultado" class="importar-resultado" aria-live="polite"></pre>
+      </div>
+
+      <div class="config-section danger-zone">
+        <h3>Zona de peligro</h3>
+        <p class="danger-note">Reiniciar borra todos los gastos. Tu configuración se conserva.</p>
+        <div class="form-group" style="margin-bottom:0.75rem;">
+          <label for="reiniciar-confirm">Escribe CONFIRMAR para reiniciar gastos</label>
+          <input id="reiniciar-confirm" type="text" placeholder="CONFIRMAR" />
+        </div>
+        <button id="btn-reiniciar" class="btn btn-danger btn-sm">Reiniciar gastos</button>
+
+        <hr style="border-color:rgba(226,75,74,0.15);margin:1.25rem 0;" />
+
+        <p class="danger-note">Eliminar perfil borra TODO — configuración y gastos. Tendrás que empezar desde cero.</p>
+        <div class="form-group" style="margin-bottom:0.75rem;">
+          <label for="borrar-confirm">Escribe BORRAR TODO para confirmar</label>
+          <input id="borrar-confirm" type="text" placeholder="BORRAR TODO" />
+        </div>
+        <button id="btn-borrar-todo" class="btn btn-danger btn-sm">Eliminar todo</button>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ══ FOOTER ════════════════════════════════════════════════ -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-copy">
+      © Copyright 2026 &nbsp;<strong>Roberto Estrada</strong>
+    </div>
+    <div class="footer-tag">
+      <span class="footer-dot"></span>
+      FinTrack · Presupuesto Personal
+    </div>
+  </div>
+</footer>
+
+<script src="js/datos.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
